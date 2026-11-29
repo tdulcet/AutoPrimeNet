@@ -7,7 +7,7 @@
 # ]
 # ///
 
-"""Automatic assignment handler for Mlucas, GpuOwl, PRPLL, PrMers, CUDALucas, CUDAPm1, mfaktc, mfakto, PrimePath, cofact, gvtf and Mp_p-1_gpu.
+"""Automatic assignment handler for Mlucas, GpuOwl, PRPLL, PrMers, CUDALucas, CUDAPm1, mfaktc, mfakto, PrimePath, Prime95/MPrime, cofact, gvtf and Mp_p-1_gpu.
 
 [*] Python can be downloaded from https://www.python.org/downloads/
     * An .exe version of this script (not requiring Python) can be downloaded from:
@@ -3739,14 +3739,32 @@ def check_options(parser, args):
 		logging.warning("PrMers support is experimental and for testing only. At the time of this release, PrMers was still alpha.")
 
 	if not (
-		args.mlucas or args.cudalucas or args.gpuowl or args.prpll or args.prmers or args.mfaktc or args.mfakto or args.primepath
+		args.mlucas
+		or args.cudalucas
+		or args.gpuowl
+		or args.prpll
+		or args.prmers
+		or args.mfaktc
+		or args.mfakto
+		or args.primepath
+		or args.prime95
 	):
 		parser.error("Must select a GIMPS program to get assignments for")
 
 	if (
 		sum(
 			1
-			for opt in (args.mlucas, args.cudalucas, args.gpuowl, args.prpll, args.prmers, args.mfaktc, args.mfakto, args.primepath)
+			for opt in (
+				args.mlucas,
+				args.cudalucas,
+				args.gpuowl,
+				args.prpll,
+				args.prmers,
+				args.mfaktc,
+				args.mfakto,
+				args.primepath,
+				args.prime95,
+			)
 			if opt
 		)
 		!= 1
@@ -4560,7 +4578,7 @@ def generate_application_str(config, args):
 		aplatform = platform.system() + ("64" if is_64bit else "")
 	program = PROGRAMS[
 		0
-		if args.prime95
+		if args.prime95 or args.trusted
 		else 8
 		if args.primepath
 		else 7
@@ -4577,7 +4595,7 @@ def generate_application_str(config, args):
 		if args.gpuowl
 		else 1
 	]
-	if args.prime95:
+	if args.prime95 or args.trusted:
 		return "{},{},v{},build {}".format(aplatform, program["name"], program["version"], program["build"])
 	name = program["name"]
 	version = program["version"]
@@ -5154,7 +5172,7 @@ def secure_v5_url(guid, params):
 def send_request(args, adapter, guid, params):
 	"""Send a PrimeNet v5 request and return its parsed response."""
 	if guid is not None:
-		if not args.prime95:
+		if not args.trusted:
 			params["ss"] = 19191919
 			params["sh"] = "ABCDABCDABCDABCDABCDABCDABCDABCD"
 		else:
@@ -10581,7 +10599,7 @@ parser.add_argument(
 parser.add_argument(
 	"-r",
 	"--results-file",
-	help="Results file filename, Default: 'results.json.txt' for mfaktc/mfakto and PrimePath or 'results.txt' otherwise. Not used with PRPLL.",
+	help="Results file filename, Default: 'results.json.txt' for mfaktc/mfakto, PrimePath and Prime95/MPrime or 'results.txt' otherwise. Not used with PRPLL.",
 )
 parser.add_argument("-L", "--logfile", default="autoprimenet.log", help="Log file filename, Default: %(default)r")
 parser.add_argument(
@@ -10682,7 +10700,13 @@ group.add_argument(
 	default=None,
 	help="Get assignments for PrimePath. This is experimental and for testing only.",
 )
-parser.add_argument("--prime95", action="store_true", help=argparse.SUPPRESS)
+group.add_argument(
+	"--prime95",
+	action="store_true",
+	default=None,
+	help="Get assignments for Prime95/MPrime. This is for advanced usage only, as Prime95/MPrime typicality has built-in PrimeNet support.",
+)
+parser.add_argument("--trusted", action="store_true", help=argparse.SUPPRESS)
 parser.add_argument("--num-workers", type=int, default=1, help="Number of workers (CPU Cores/GPUs), Default: %(default)r")
 parser.add_argument(
 	"-n",
@@ -11141,7 +11165,7 @@ if not args.work_preference:
 	]
 
 if args.results_file is None:
-	args.results_file = "results.json.txt" if args.mfaktc or args.mfakto or args.primepath else "results.txt"
+	args.results_file = "results.json.txt" if args.mfaktc or args.mfakto or args.primepath or args.prime95 else "results.txt"
 
 if args.days_of_work is None:
 	args.days_of_work = 1.0 if args.mfaktc or args.mfakto or args.primepath else 3.0
@@ -11155,7 +11179,9 @@ if args.debug_info:
 RE = re.compile(r"[^A-Za-z0-9_@+,./:()<>=! -]")
 
 PROGRAM = PROGRAMS[
-	8
+	0
+	if args.prime95
+	else 8
 	if args.primepath
 	else 7
 	if args.mfakto
@@ -11177,17 +11203,22 @@ SUPPORTED = frozenset(
 	if args.mfaktc or args.mfakto or args.primepath
 	else (
 		(PRIMENET_WP.PFACTOR, PRIMENET_WP.LL_FIRST, PRIMENET_WP.LL_WORLD_RECORD, PRIMENET_WP.LL_100M)
-		+ ((PRIMENET_WP.LL_DBLCHK,) if args.mlucas or args.cudalucas else ())
+		+ (
+			(PRIMENET_WP.WHATEVER, PRIMENET_WP.FACTOR_LMH, PRIMENET_WP.FACTOR, PRIMENET_WP.ECM_FERMAT, PRIMENET_WP.PRP_DC_SCZ)
+			if args.prime95
+			else ()
+		)
+		+ ((PRIMENET_WP.LL_DBLCHK,) if args.mlucas or args.cudalucas or args.prime95 else ())
 		+ ((PRIMENET_WP.GPU_DBLCHK,) if args.gpuowl or args.prpll or args.prmers else ())
 		+ (
 			()
 			if args.cudalucas
 			else (PRIMENET_WP.PRP_FIRST, PRIMENET_WP.PRP_DBLCHK, PRIMENET_WP.PRP_WORLD_RECORD, PRIMENET_WP.PRP_100M)
 		)
-		+ ((PRIMENET_WP.PRP_NO_PMINUS1,) if args.gpuowl or args.prpll or args.mlucas else ())
-		+ ((PRIMENET_WP.PRP_DC_PROOF,) if args.gpuowl or args.prpll or args.prmers else ())
-		+ ((PRIMENET_WP.ECM_SMALL, PRIMENET_WP.ECM_COFACTOR) if args.prmers else ())
-		+ ((PRIMENET_WP.PRP_COFACTOR, PRIMENET_WP.PRP_COFACTOR_DBLCHK) if args.mlucas or args.prmers else ())
+		+ ((PRIMENET_WP.PRP_NO_PMINUS1,) if args.gpuowl or args.prpll or args.mlucas or args.prime95 else ())
+		+ ((PRIMENET_WP.PRP_DC_PROOF,) if args.gpuowl or args.prpll or args.prmers or args.prime95 else ())
+		+ ((PRIMENET_WP.ECM_SMALL, PRIMENET_WP.ECM_COFACTOR) if args.prmers or args.prime95 else ())
+		+ ((PRIMENET_WP.PRP_COFACTOR, PRIMENET_WP.PRP_COFACTOR_DBLCHK) if args.mlucas or args.prmers or args.prime95 else ())
 	)
 )
 

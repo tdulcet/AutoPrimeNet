@@ -5,7 +5,7 @@ The PrimeNet automated assignment handler program for GIMPS
 
 Copyright © 2024 Teal Dulcet
 
-Automatically gets and registers assignments, reports assignment progress and results, uploads proof files to and downloads certification starting values from PrimeNet for the Mlucas, GpuOwl, PRPLL, PrMers, CUDALucas, mfaktc, mfakto and PrimePath GIMPS software. Additionally, it can get assignments and report results to mersenne.ca for exponents above the current PrimeNet limit of 1G. Supports [Python versions](https://devguide.python.org/versions) 3.4 and greater, and Windows, macOS, FreeBSD and Linux. Requires the [Requests library](https://requests.readthedocs.io/en/latest/), which is included with most Python 3 installations. The program will automatically prompt to install Requests on first run if it is not already installed.
+Automatically gets and registers assignments, reports assignment progress and results, uploads proof files to and downloads certification starting values from PrimeNet for the Mlucas, GpuOwl, PRPLL, PrMers, CUDALucas, mfaktc, mfakto, PrimePath and Prime95/MPrime GIMPS software. Additionally, it can get assignments and report results to mersenne.ca for exponents above the current PrimeNet limit of 1G. Supports [Python versions](https://devguide.python.org/versions) 3.4 and greater, and Windows, macOS, FreeBSD and Linux. Requires the [Requests library](https://requests.readthedocs.io/en/latest/), which is included with most Python 3 installations. The program will automatically prompt to install Requests on first run if it is not already installed.
 
 Originally adapted from the PrimeNet Python script from [Mlucas](https://www.mersenneforum.org/mayer/README.html#download2) by [Loïc Le Loarer](https://github.com/llloic11/primenet) and Ernst W. Mayer, which itself was adapted from primetools by [Mark Rose](https://github.com/MarkRose/primetools) and [teknohog](https://github.com/teknohog/primetools).
 
@@ -46,9 +46,9 @@ AutoPrimeNet (the PrimeNet program) was moved from the [Distributed Computing Sc
 		* mfakto
 		* PrimePath
 	* Partial support
+		* Prime95/MPrime
 		* CUDAPm1
 	* Report results only
-		* Prime95/MPrime
 		* cofact
 		* gvtf
 		* Mp_p-1_gpu
@@ -151,7 +151,7 @@ usage: autoprimenet.py [-h] [--version] [-d] [-w WORKDIR] [-D DIRS]
                        [--min-exp MIN_EXP] [--max-exp MAX_EXP]
                        [--min-bit MIN_BIT] [--max-bit MAX_BIT]
                        [--force-target-bits]
-                       [-m | -g | --prpll | --prmers | --cudalucas | --mfaktc | --mfakto | --primepath]
+                       [-m | -g | --prpll | --prmers | --cudalucas | --mfaktc | --mfakto | --primepath | --prime95]
                        [--num-workers NUM_WORKERS] [-n NUM_CACHE]
                        [-W DAYS_OF_WORK] [--force-pminus1 TESTS_SAVED]
                        [--pminus1-threshold PM1_MULTIPLIER]
@@ -215,8 +215,8 @@ options:
                         with PRPLL.
   -r RESULTS_FILE, --results-file RESULTS_FILE
                         Results file filename, Default: 'results.json.txt' for
-                        mfaktc/mfakto and PrimePath or 'results.txt'
-                        otherwise. Not used with PRPLL.
+                        mfaktc/mfakto, PrimePath and Prime95/MPrime or
+                        'results.txt' otherwise. Not used with PRPLL.
   -L LOGFILE, --logfile LOGFILE
                         Log file filename, Default: 'autoprimenet.log'
   -l LOCALFILE, --config-file LOCALFILE
@@ -278,6 +278,9 @@ options:
   --mfakto              Get assignments for mfakto.
   --primepath           Get assignments for PrimePath. This is experimental
                         and for testing only.
+  --prime95             Get assignments for Prime95/MPrime. This is for
+                        advanced usage only, as Prime95/MPrime typicality has
+                        built-in PrimeNet support.
   --num-workers NUM_WORKERS
                         Number of workers (CPU Cores/GPUs), Default: 1
   -n NUM_CACHE, --num-cache NUM_CACHE
