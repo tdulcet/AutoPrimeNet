@@ -361,6 +361,11 @@ PRPLL_P2_v2_RE = re.compile(
 	rb"^OWL P2 (2) N=1\*2\^(\d+)-1 k=(\d+) B1=(\d+) B2=(\d+) D=(\d+) M=(\d+) plan=(\d+) x64=([\da-f]{16}) muls=(\d+) time=(\d+(?:\.\d+)?)$"
 )
 
+# P2_v3 = "OWL P2 3 N=1*2^%" PRIu64 "-1 k=%" PRIu64 " B1=%" PRIu64 " B2=%" PRIu64 " D=%u M=%u plan=%u x64=%016" SCNx64 " muls=%" PRIu64 " time=%lf errors=%u\n"
+PRPLL_P2_v3_RE = re.compile(
+	rb"^OWL P2 (3) N=1\*2\^(\d+)-1 k=(\d+) B1=(\d+) B2=(\d+) D=(\d+) M=(\d+) plan=(\d+) x64=([\da-f]{16}) muls=(\d+) time=(\d+(?:\.\d+)?) errors=(\d+)$"
+)
+
 # P1PRP_v1 = "OWL P1PRP 1 N=1*2^%" PRIu64 "-1 B1=%" PRIu64 " B2=%" PRIu64 " k=%" PRIu64 " prp64=%016" SCNx64 " next=%" PRIu64 " stage=%u err=%u\n"
 P1PRP_v1_RE = re.compile(
 	rb"^OWL P1PRP (1) N=1\*2\^(\d+)-1 B1=(\d+) B2=(\d+) k=(\d+) prp64=([\da-f]{16}) next=(\d+) stage=(\d+) err=(\d+)$"
@@ -2387,12 +2392,15 @@ def parse_work_unit_prpll(filename):
 
 				wu.stage = "S1"
 			elif header.startswith(b"OWL P2 "):
+				p2_v3 = PRPLL_P2_v3_RE.match(header)
 				p2_v2 = PRPLL_P2_v2_RE.match(header)
 				p2_v1 = PRPLL_P2_v1_RE.match(header)
 
 				wu.work_type = WORK_PMINUS1
 
-				if p2_v2:
+				if p2_v3:
+					version, exponent, iteration, B1, B2, D, _M, _plan, _x64, _nMul, elapsed, _errors = p2_v3.groups()
+				elif p2_v2:
 					version, exponent, iteration, B1, B2, D, _M, _plan, _x64, _nMul, elapsed = p2_v2.groups()
 				elif p2_v1:
 					version, exponent, iteration, B1, B2, D, _x64, _nMul, elapsed = p2_v1.groups()

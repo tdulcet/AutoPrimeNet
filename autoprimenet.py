@@ -5822,17 +5822,9 @@ LL_v13_RE = re.compile(rb"^OWL LL (13) N=1\*2\^(\d+)-1 k=(\d+) time=(\d+(?:\.\d+
 
 PRP_v13_RE = re.compile(rb"^OWL PRP (13) N=1\*2\^(\d+)-1 k=(\d+) block=(\d+) res64=([\da-f]{16}) err=(\d+) time=(\d+(?:\.\d+)?)$")
 
-PRP_v14_RE = re.compile(
-	rb"^OWL PRP (14) N=1\*2\^(\d+)-1 k=(\d+) block=(\d+) res64=([\da-f]{16}) err=(\d+) time=(\d+(?:\.\d+)?) shift=(\d+)$"
-)
-
 CERT_v1_RE = re.compile(rb"^OWL CERT (1) N=1\*2\^(\d+)-1 k=(\d+) squarings=(\d+) time=(\d+(?:\.\d+)?)$")
 
 CERT_v2_RE = re.compile(rb"^OWL CERT (2) N=1\*2\^(\d+)-1 k=(\d+) squarings=(\d+) err=(\d+) time=(\d+(?:\.\d+)?)$")
-
-CERT_v2_shift_RE = re.compile(rb"^OWL CERT (2) N=1\*2\^(\d+)-1 k=(\d+) squarings=(\d+) time=(\d+(?:\.\d+)?) shift=(\d+)$")
-
-CERT_v3_RE = re.compile(rb"^OWL CERT (3) N=1\*2\^(\d+)-1 k=(\d+) squarings=(\d+) err=(\d+) time=(\d+(?:\.\d+)?) shift=(\d+)$")
 
 PRPLL_P1_v1_RE = re.compile(rb"^OWL P1 (1) N=1\*2\^(\d+)-1 B1=(\d+) k=(\d+) bits=(\d+) err=(\d+) time=(\d+(?:\.\d+)?)$")
 
@@ -5844,6 +5836,10 @@ PRPLL_P2_v1_RE = re.compile(
 
 PRPLL_P2_v2_RE = re.compile(
 	rb"^OWL P2 (2) N=1\*2\^(\d+)-1 k=(\d+) B1=(\d+) B2=(\d+) D=(\d+) M=(\d+) plan=(\d+) x64=([\da-f]{16}) muls=(\d+) time=(\d+(?:\.\d+)?)$"
+)
+
+PRPLL_P2_v3_RE = re.compile(
+	rb"^OWL P2 (3) N=1\*2\^(\d+)-1 k=(\d+) B1=(\d+) B2=(\d+) D=(\d+) M=(\d+) plan=(\d+) x64=([\da-f]{16}) muls=(\d+) time=(\d+(?:\.\d+)?) errors=(\d+)$"
 )
 
 
@@ -5872,12 +5868,9 @@ def parse_work_unit_prpll(args, adapter, filename, p):
 
 		counter = int(iteration)
 	elif header.startswith(b"OWL PRP "):
-		prp_v14 = PRP_v14_RE.match(header)
 		prp_v13 = PRP_v13_RE.match(header)
 
-		if prp_v14:
-			_version, exponent, iteration, _block_size, _res64, _nErrors, elapsed, _shift = prp_v14.groups()
-		elif prp_v13:
+		if prp_v13:
 			_version, exponent, iteration, _block_size, _res64, _nErrors, elapsed = prp_v13.groups()
 		else:
 			adapter.debug("PRP savefile with unknown version: %r", header)
@@ -5885,16 +5878,10 @@ def parse_work_unit_prpll(args, adapter, filename, p):
 
 		counter = int(iteration)
 	elif header.startswith(b"OWL CERT "):
-		cert_v3 = CERT_v3_RE.match(header)
-		cert_v2_shift = CERT_v2_shift_RE.match(header)
 		cert_v2 = CERT_v2_RE.match(header)
 		cert_v1 = CERT_v1_RE.match(header)
 
-		if cert_v3:
-			_version, exponent, iteration, _squarings, _nErrors, elapsed, _shift = cert_v3.groups()
-		elif cert_v2_shift:
-			_version, exponent, iteration, _squarings, elapsed, _shift = cert_v2_shift.groups()
-		elif cert_v2:
+		if cert_v2:
 			_version, exponent, iteration, _squarings, _nErrors, elapsed = cert_v2.groups()
 		elif cert_v1:
 			_version, exponent, iteration, _squarings, elapsed = cert_v1.groups()
@@ -5919,10 +5906,13 @@ def parse_work_unit_prpll(args, adapter, filename, p):
 		iterations = int(nBits)
 		stage = 1
 	elif header.startswith(b"OWL P2 "):
+		p2_v3 = PRPLL_P2_v3_RE.match(header)
 		p2_v2 = PRPLL_P2_v2_RE.match(header)
 		p2_v1 = PRPLL_P2_v1_RE.match(header)
 
-		if p2_v2:
+		if p2_v3:
+			_version, exponent, iteration, B1, B2, D, _M, _plan, _x64, _nMul, elapsed, _errors = p2_v3.groups()
+		elif p2_v2:
 			_version, exponent, iteration, B1, B2, D, _M, _plan, _x64, _nMul, elapsed = p2_v2.groups()
 		elif p2_v1:
 			_version, exponent, iteration, B1, B2, D, _x64, _nMul, elapsed = p2_v1.groups()
@@ -9309,7 +9299,7 @@ def register_exponents(config, args, dirs):
 Use the following values to select a worktype:
 	2 - Trial factoring (mfaktc/mfakto and PrimePath only) (Factor=)
 	3 - P-1 factoring with bounds (Mlucas and PRPLL-NTT only) (Pminus1=)
-	4 - P-1 factoring (with bounds for GpuOwl only) (Pfactor=)
+	4 - P-1 factoring (with bounds for GpuOwl and PRPLL-NTT only) (Pfactor=)
 	5 - ECM factoring (PrMers only) (ECM2=)
 	100 - First time LL test (Test=)
 	101 - Double-check LL test (DoubleCheck=)
@@ -9388,7 +9378,7 @@ https://www.mersenne.ca/M{}
 					prp_residue_type = ask_int("PRP residue type", 1, 1, 5)
 
 				if (
-					args.gpuowl
+					(args.gpuowl or args.prpll)
 					and ((work_type in {PRIMENET_WORK_TYPE.PRP, 151} and tests_saved) or work_type == PRIMENET_WORK_TYPE.PFACTOR)
 				) or work_type == PRIMENET_WORK_TYPE.PMINUS1:
 					print("\nOptimal P-1 bounds:")
@@ -9398,8 +9388,8 @@ https://www.mersenne.ca/M{}
 						print("\t{}: B1={:n}, B2={:n}, Probability {:%} ({:.3%} + {:.3%})".format(label, b1, b2, p1 + p2, p1, p2))
 					print("For more information, see: {}prob.php?exponent={}\n".format(MERSENNE_CA_BASE_URL, p))
 
-					b1 = ask_int("P-1 Bound #1", 0 if args.gpuowl else midB1, 100)
-					b2 = ask_int("P-1 Bound #2", 0 if args.gpuowl else midB2, 0)
+					b1 = ask_int("P-1 Bound #1", 0 if work_type != PRIMENET_WORK_TYPE.PMINUS1 else midB1, 100)
+					b2 = ask_int("P-1 Bound #2", 0 if work_type != PRIMENET_WORK_TYPE.PMINUS1 else midB2, 0)
 				elif work_type == PRIMENET_WORK_TYPE.ECM:
 					b1 = ask_int("ECM Bound #1", b1 or 250000, 100)
 					b2 = ask_int("ECM Bound #2", b2, 0)
