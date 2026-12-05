@@ -810,6 +810,8 @@ elif sys.platform == "darwin":
 		break
 	else:
 		libcrypto = find_library("crypto") or find_library("eay32")
+	if libcrypto and libcrypto.startswith("/usr/lib/"):
+		libcrypto = None
 else:
 	libcrypto = find_library("crypto") or find_library("eay32")
 
